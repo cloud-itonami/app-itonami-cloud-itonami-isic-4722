@@ -1,0 +1,122 @@
+; Pure Kotoba S-form Companion Ontology for cloud-itonami/app-itonami-cloud-itonami-isic-4722
+; Conforms to kotoba/oac/v1 S-form (zero EDN reader tags, Data != Authority).
+; Primary executable OSDK SSOT: osdk/ontology.mts + osdk/runtime.mts
+
+(ontology cloud.itonami.beverageretailops.ontology
+  (:version 1)
+  (:schema-version "kotoba/oac/v1")
+  (:status :active-companion)
+  (:as-of "2026-12-15")
+  (:authority "cloud-itonami/app-itonami-cloud-itonami-isic-4722")
+  (:iri-base "https://itonami.cloud/ns/beverage-retail-ops#")
+
+  (class :beverage-retail-ops/BeverageStore
+    (:extends [:kotoba/Resource])
+    (:implements [:beverage-retail-ops/DomainGovernedArtifact])
+    (:primary-key :beverage-retail-ops/entityId)
+    (:required [:beverage-retail-ops/entityId :beverage-retail-ops/storeName :beverage-retail-ops/isicCode :beverage-retail-ops/businessRegistrationExists :beverage-retail-ops/liquorRetailLicenseExists :beverage-retail-ops/storeVerified :beverage-retail-ops/registrationDate])
+    (:invariant "A store must have both businessRegistrationExists=true AND liquorRetailLicenseExists=true AND storeVerified=true before any proposal from th")
+    (:meaning "Hard invariant gate"))
+
+  (class :beverage-retail-ops/GovernanceProposal
+    (:extends [:kotoba/Resource])
+    (:implements [:beverage-retail-ops/DomainGovernedArtifact])
+    (:primary-key :beverage-retail-ops/entityId)
+    (:required [:beverage-retail-ops/entityId :beverage-retail-ops/proposalType :beverage-retail-ops/effect :beverage-retail-ops/submittedAt :beverage-retail-ops/payloadSummary :beverage-retail-ops/governorDecision])
+    (:invariant "Every GovernanceProposal must carry effect='propose'; any other effect value is unconditionally rejected by the Governor.")
+    (:meaning "Hard invariant constraint"))
+
+  (class :beverage-retail-ops/SupplyOrder
+    (:extends [:kotoba/Resource])
+    (:implements [:beverage-retail-ops/DomainGovernedArtifact])
+    (:primary-key :beverage-retail-ops/entityId)
+    (:required [:beverage-retail-ops/entityId :beverage-retail-ops/orderReference :beverage-retail-ops/totalAmount :beverage-retail-ops/quantity :beverage-retail-ops/orderedAt :beverage-retail-ops/fulfilled])
+    (:invariant "Finalizing an age-verification override, finalizing a responsible-service-of-alcohol decision, direct point-of-sale age-verification actuati")
+    (:meaning "Hard invariant boundary"))
+
+  (class :beverage-retail-ops/ComplianceConcern
+    (:extends [:kotoba/Resource])
+    (:implements [:beverage-retail-ops/DomainGovernedArtifact])
+    (:primary-key :beverage-retail-ops/entityId)
+    (:required [:beverage-retail-ops/entityId :beverage-retail-ops/concernType :beverage-retail-ops/severity :beverage-retail-ops/flaggedAt :beverage-retail-ops/resolved :beverage-retail-ops/resolutionNotes])
+    (:invariant "A GovernanceProposal transitions through propose → advise → govern → decide → (commit|hold|escalate); no state may be skipped and no decisio")
+    (:meaning "Lifecycle state machine"))
+
+  (class :beverage-retail-ops/StaffingOperation
+    (:extends [:kotoba/Resource])
+    (:implements [:beverage-retail-ops/DomainGovernedArtifact])
+    (:primary-key :beverage-retail-ops/entityId)
+    (:required [:beverage-retail-ops/entityId :beverage-retail-ops/operationDate :beverage-retail-ops/plannedStaffCount :beverage-retail-ops/trainingCompleted :beverage-retail-ops/shiftDurationHours])
+    (:invariant "Every state transition on any objectType must produce an immutable audit-ledger entry with timestamp, actor identity, and prior-state refere")
+    (:meaning "Cross-cutting invariant"))
+
+  (class :beverage-retail-ops/SalesRecord
+    (:extends [:kotoba/Resource])
+    (:implements [:beverage-retail-ops/DomainGovernedArtifact])
+    (:primary-key :beverage-retail-ops/entityId)
+    (:required [:beverage-retail-ops/entityId :beverage-retail-ops/transactionId :beverage-retail-ops/productCategory :beverage-retail-ops/saleAmount :beverage-retail-ops/ageVerified :beverage-retail-ops/recordedAt])
+    (:invariant "Data != Authority; requires VALIDATE_ONLY before execution.")
+    (:meaning "An individual sales transaction logged at the store, with age-verification status and product category tracking."))
+
+  (relation :beverage-retail-ops/storeProposals
+    (:from :beverage-retail-ops/BeverageStore)
+    (:to :beverage-retail-ops/GovernanceProposal)
+    (:foreign-key :beverage-retail-ops/entityId))
+
+  (relation :beverage-retail-ops/storeSupplyOrders
+    (:from :beverage-retail-ops/BeverageStore)
+    (:to :beverage-retail-ops/SupplyOrder)
+    (:foreign-key :beverage-retail-ops/entityId))
+
+  (relation :beverage-retail-ops/storeComplianceConcerns
+    (:from :beverage-retail-ops/BeverageStore)
+    (:to :beverage-retail-ops/ComplianceConcern)
+    (:foreign-key :beverage-retail-ops/entityId))
+
+  (relation :beverage-retail-ops/storeStaffingOperations
+    (:from :beverage-retail-ops/BeverageStore)
+    (:to :beverage-retail-ops/StaffingOperation)
+    (:foreign-key :beverage-retail-ops/entityId))
+
+  (relation :beverage-retail-ops/proposalSalesRecords
+    (:from :beverage-retail-ops/GovernanceProposal)
+    (:to :beverage-retail-ops/SalesRecord)
+    (:foreign-key :beverage-retail-ops/entityId))
+
+  (action :beverage-retail-ops/verify-store-credentials
+    (:target :beverage-retail-ops/BeverageStore)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Validates that the store's business registration and liquor retail license both exist and are independently verified, setting the storeVerified flag."))
+
+  (action :beverage-retail-ops/submit-governance-proposal
+    (:target :beverage-retail-ops/GovernanceProposal)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Creates a new proposal with effect set to 'propose' for routing through the Governor pipeline (advise → govern → decide → commit|hold|escalate)."))
+
+  (action :beverage-retail-ops/flag-compliance-issue
+    (:target :beverage-retail-ops/ComplianceConcern)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Registers a new compliance concern with severity classification and initiates the resolution workflow."))
+
+  (action :beverage-retail-ops/schedule-staffing-shift
+    (:target :beverage-retail-ops/StaffingOperation)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Creates a staffing operation record with planned staff count, shift duration, and training-compliance tracking."))
+
+  (action :beverage-retail-ops/log-sales-transaction
+    (:target :beverage-retail-ops/SalesRecord)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Records a sales transaction with product category, amount, and age-verification status for audit-ledger purposes."))
+
+  (action :beverage-retail-ops/resolve-compliance-concern
+    (:target :beverage-retail-ops/ComplianceConcern)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Marks a compliance concern as resolved and records resolution notes for the audit trail."))
+
+)
