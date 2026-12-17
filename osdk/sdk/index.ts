@@ -1,23 +1,16 @@
-export {
-  flagComplianceIssue,
-  logSalesTransaction,
-  resolveComplianceConcern,
-  scheduleStaffingShift,
-  submitGovernanceProposal,
-  verifyStoreCredentials,
-} from './ontology/actions.js';
+export { confirmTaxonomyScheme, recordCrosswalkEdge, registerConceptNode } from './ontology/actions.js';
 export * as $Actions from './ontology/actions.js';
 export {} from './ontology/agents.js';
 export * as $Agents from './ontology/agents.js';
 export { DomainGovernedArtifact } from './ontology/interfaces.js';
 export * as $Interfaces from './ontology/interfaces.js';
 export {
-  BeverageStore,
-  ComplianceConcern,
-  GovernanceProposal,
-  SalesRecord,
-  StaffingOperation,
-  SupplyOrder,
+  RepositoryAnchor,
+  Isic4722ConceptNode,
+  Isic4722CrosswalkEdge,
+  Isic4722Receipt,
+  Isic4722SchemeEntry,
+  BunruiTaikeiScheme,
 } from './ontology/objects.js';
 export * as $Objects from './ontology/objects.js';
 export {} from './ontology/queries.js';
